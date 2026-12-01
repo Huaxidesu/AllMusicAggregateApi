@@ -97,6 +97,8 @@ jar 根会写入单字节内容为 `2` 的 `version` 条目：AllMusic 的 API �
 ## 说明
 
 - 本仓库只包含胶水代码，**不内联、不重打包任何第三方音乐 API**；子源 jar 由使用者自行准备。
+- 子源 jar 必须能在代理所用的 Java 版本上加载。Java 8 代理上跑 Java 21 字节码的子源会抛
+  `UnsupportedClassVersionError`，这与本插件无关，需要用对应版本重新编译子源。
 - B 站子源依赖本地 HTTP 重封装服务（默认 `0.0.0.0:28990`，配置在 `plugins/AllMusic/netapi.json`），
   客户端无法直接播放 B 站的 fMP4 分片，需要先重封装成 M4A。该服务由 B 站子源自身提供。
 - AllMusic 版本差异：已装的 4.1.8 中 `/music <序号>` 不生效（结果行上的「点我选择」链接会点成歌曲 ID），
