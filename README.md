@@ -128,3 +128,15 @@ jar 根会写入单字节内容为 `2` 的 `version` 条目：AllMusic 的 API �
   客户端无法直接播放 B 站的 fMP4 分片，需要先重封装成 M4A。该服务由 B 站子源自身提供。
 - AllMusic 版本差异：已装的 4.1.8 中 `/music <序号>` 不生效（结果行上的「点我选择」链接会点成歌曲 ID），
   需要用 `/music select <序号>`。这与本插件无关，是上游该版本的行为。
+
+## 来源与致谢
+
+本插件依赖以下开源项目：
+
+- [Coloryr/AllMusic](https://github.com/Coloryr/AllMusic)（GPL-3.0）—— 宿主插件，本插件实现它提供的 `IMusicApi` 接口。
+- [Coloryr/netapi](https://github.com/Coloryr/netapi)（AGPL-3.0）—— 网易云音乐源。
+- [Baiyang520/Allmusic_Netapi](https://github.com/Baiyang520/Allmusic_Netapi)（上游未声明许可证）—— 哔哩哔哩音乐源。
+
+后两个以独立 jar 的形式放在 `api/libs/` 目录，由本插件加载调用；本仓库不包含这三个项目的源码与 jar 文件。
+
+再分发或对外提供本插件时，请同时遵守上述项目的许可证。
