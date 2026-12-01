@@ -9,7 +9,6 @@ import com.coloryr.allmusic.server.core.objs.music.SongInfoObj;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -66,8 +65,7 @@ public class AggregateApi implements IMusicApi {
      * <p>
      * 本 jar 内置了与子源同名的占位类，插件装载时已把该 ID 放进映射表，因此这里
      * 只替换已有的键，不会改变映射表结构 —— 插件正在遍历该表调用 reload，
-     * 新增键会抛 ConcurrentModificationException。配置里出现的、映射表中尚不存在的
-     * 子源排到下一 tick 注册。
+     * 新增键会抛 ConcurrentModificationException。映射表中尚不存在的子源排到下一 tick 注册。
      */
     private void registerSources() {
         final List<String> pending = new ArrayList<>();
@@ -105,16 +103,15 @@ public class AggregateApi implements IMusicApi {
     @Override
     public String getMusicId(String arg) {
         String source = Router.route(arg);
-        IMusicApi api = SourceRegistry.get(source);
-        if (api == null) {
+        if (source == null) {
+            if (Router.isBangumi(arg)) {
+                AllMusic.log.data("<light_purple>[聚合API]<yellow>番剧与剧集地址暂不支持点歌，"
+                        + "请改用单集视频的 BV 号或 av 号");
+            }
             return arg;
         }
-        try {
-            return api.getMusicId(arg);
-        } catch (Throwable e) {
-            e.printStackTrace();
-            return arg;
-        }
+        String id = Router.extract(source, arg);
+        return id == null ? arg : id;
     }
 
     @Override
@@ -124,8 +121,12 @@ public class AggregateApi implements IMusicApi {
         if (api == null) {
             return false;
         }
+        String musicId = Router.extract(source, id);
+        if (musicId == null) {
+            return false;
+        }
         try {
-            return api.checkId(id);
+            return api.checkId(musicId);
         } catch (Throwable e) {
             e.printStackTrace();
             return false;
@@ -139,8 +140,12 @@ public class AggregateApi implements IMusicApi {
         if (api == null) {
             return null;
         }
+        String musicId = Router.extract(source, id);
+        if (musicId == null) {
+            return null;
+        }
         try {
-            return api.getMusic(id, player, isList);
+            return api.getMusic(musicId, player, isList);
         } catch (Throwable e) {
             AllMusic.log.data("<light_purple>[聚合API]<red>获取歌曲信息失败：" + id + " (" + source + ")");
             e.printStackTrace();
@@ -197,8 +202,12 @@ public class AggregateApi implements IMusicApi {
         if (api == null) {
             return null;
         }
+        String musicId = Router.extract(source, id);
+        if (musicId == null) {
+            return null;
+        }
         try {
-            return api.getPlayUrl(id);
+            return api.getPlayUrl(musicId);
         } catch (Throwable e) {
             AllMusic.log.data("<light_purple>[聚合API]<red>获取播放链接失败：" + id + " (" + source + ")");
             e.printStackTrace();
@@ -213,8 +222,12 @@ public class AggregateApi implements IMusicApi {
         if (api == null) {
             return new LyricSave();
         }
+        String musicId = Router.extract(source, id);
+        if (musicId == null) {
+            return new LyricSave();
+        }
         try {
-            LyricSave lyric = api.getLyric(id);
+            LyricSave lyric = api.getLyric(musicId);
             return lyric == null ? new LyricSave() : lyric;
         } catch (Throwable e) {
             e.printStackTrace();
@@ -229,8 +242,12 @@ public class AggregateApi implements IMusicApi {
         if (api == null) {
             return;
         }
+        String musicId = Router.extract(source, id);
+        if (musicId == null) {
+            return;
+        }
         try {
-            api.setList(id, sender);
+            api.setList(musicId, sender);
         } catch (Throwable e) {
             e.printStackTrace();
         }

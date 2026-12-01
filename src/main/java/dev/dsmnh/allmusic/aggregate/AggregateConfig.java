@@ -39,6 +39,13 @@ public class AggregateConfig {
      */
     public int searchPerSource = 8;
 
+    /**
+     * 是否展开 163cn.tv / b23.tv 之类的短链。
+     * <p>
+     * 展开需要在判定形态前发起一次 HTTP 请求；服务器完全无法访问外网时关闭此项。
+     */
+    public Boolean resolveShortLinks = Boolean.TRUE;
+
     public static AggregateConfig load(File basePath) {
         File file = new File(basePath, "aggregate.json");
         if (file.exists()) {
@@ -57,6 +64,9 @@ public class AggregateConfig {
                     }
                     if (config.searchPerSource <= 0) {
                         config.searchPerSource = 8;
+                    }
+                    if (config.resolveShortLinks == null) {
+                        config.resolveShortLinks = Boolean.TRUE;
                     }
                     return config;
                 }
