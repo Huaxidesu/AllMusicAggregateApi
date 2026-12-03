@@ -1,52 +1,46 @@
 # AllMusicAggregateApi
 
-AllMusic 的聚合音乐源：一个 API 同时挂网易云与哔哩哔哩，点歌时按输入形态自动判定走哪个源。
+AllMusic 的聚合音乐源插件：在单个音乐 API 中同时接入网易云与哔哩哔哩（B 站）音乐源，点歌时依据输入形态自动路由至对应的子源处理。
 
-AllMusic 本体一次点歌只把输入交给一个音乐 API（`config.json` 的 `defaultApi`，或命令里显式写的 API 名），
-官方 netapi 只认纯数字 ID，B 站的 netapi 又会把纯数字归一化成 av 号，两者无法共存。本插件在不修改
-AllMusic 的前提下把多个子源聚合成一个音乐源，并额外保留每个子源自己的 ID。
+AllMusic 主体每次点歌仅将输入交给单个音乐 API（`config.json` 中的 `defaultApi`，或命令中显式指定的 API 名称）。由于官方 `netapi` 仅识别纯数字 ID，而部分 B 站子源会将纯数字归一化为 av 号，二者无法直接共存。本插件在不修改 AllMusic 主体的前提下，将多个子源聚合为一个统一入口，并同时保留各子源原有的独立 ID。
 
 ## 功能
 
 | 能力 | 说明 |
 |---|---|
-| 自动分流 | `/music BV1GJ411x7h7` 走 B 站，`/music 33894312` 走网易云，无需记 ID 格式 |
-| 显式指定 | `/music bilibili BV1xx`、`/music netapi 186016` 仍然可用（子源以自身 ID 一并注册） |
-| 合并搜索 | `/music search 晴天` 同时查两个源，结果按来源打 `[网易云] ` / `[B站] ` 前缀 |
-| 播放与歌词 | 播放链接、歌词、歌单、忙状态都按 ID 形态回落到对应子源 |
-| 不改本体 | 全部逻辑在 API jar 内，AllMusic 本体与其它插件不动 |
+| 自动分流 | `/music BV1GJ411x7h7` 路由至 B 站源，`/music 33894312` 路由至网易云源，无需记忆各源格式差异 |
+| 显式指定 | 仍可使用 `/music bilibili BV1xx` 与 `/music netapi 186016`（各子源仍以自身 ID 注册） |
+| 合并搜索 | `/music search 晴天` 同时检索全部已启用子源，结果行按来源标注 `[网易云] ` 或 `[B站] ` 前缀 |
+| 播放与歌词 | 播放地址解析、歌词获取、歌单处理与忙状态查询均按歌曲 ID 所属子源转发 |
+| 无侵入集成 | 全部逻辑封装于本 API JAR 内，无需修改 AllMusic 主体及其他插件 |
 
 ## 识别规则
 
-判定只看输入的原始形态，不把判定权交给子源 —— 官方 netapi 只认纯数字，B 站子源却会把任意字符串里
-的第一段数字当作 av 号（`https://space.bilibili.com/123456` 会变成 `av123456`），互相判定必然误伤。
+路由判定仅依据输入的原始形态，不将判定权下放给子源。由于官方 `netapi` 仅接受纯数字，而 B 站子源会将任意字符串中的首段数字提取为 av 号（例如 `https://space.bilibili.com/123456` 会被误判为 `av123456`），直接交由子源互相试探必然产生误判。
 
-| 输入形态 | 交给 | 示例 |
+| 输入形态 | 目标音乐源 | 示例 |
 |---|---|---|
 | 纯数字 | 网易云 | `33894312` |
 | 网易云域名（含 `y.music.163.com`、`163cn.tv` 短链） | 网易云 | `https://music.163.com/song?id=33894312` |
 | `BV` 号、`av` 号、B 站视频链接 | B 站 | `BV1GJ411x7h7`、`https://www.bilibili.com/video/av170001?p=3` |
 | B 站短链 `b23.tv`、`bili2233.cn` | 先展开再判定 | `https://b23.tv/BV1GJ411x7h7` |
-| 番剧 / 剧集地址 | 不处理，日志提示改用单集 BV 号 | `https://www.bilibili.com/bangumi/play/ep309892` |
-| 个人空间、直播间、专栏等非稿件页 | 不处理 | `https://space.bilibili.com/123456` |
+| 番剧 / 剧集地址 | 忽略，并在日志提示改用单集 BV 号 | `https://www.bilibili.com/bangumi/play/ep309892` |
+| 个人空间、直播间、专栏等非稿件页 | 忽略 | `https://space.bilibili.com/123456` |
 
-网易云链接同时支持查询串与路径两种写法：`/song?id=1`、`/#/song?id=1`、`/song/1`、`/#/song/1`、
-`/program?id=1`、`/program/1`（播客）、`/dj?id=1`、`/radio?id=1`、`/mv?id=1`、`/discover/toplist?id=1`
-都能取出其中的数字 ID。播客（`program`）与电台（`dj`）的点歌由 netapi 自身处理，只要取出数字 ID 即可播放。
+网易云链接同时支持查询参数与路径两种形式：`/song?id=1`、`/#/song?id=1`、`/song/1`、`/#/song/1`、`/program?id=1`、`/program/1`（播客）、`/dj?id=1`、`/radio?id=1`、`/mv?id=1`、`/discover/toplist?id=1` 均可提取其中的数字 ID。播客（`program`）与电台（`dj`）的点歌解析由 `netapi` 自身处理，提取数字 ID 后即可正常播放。
 
-短链（`163cn.tv` / `b23.tv` / `bili2233.cn`）在判定前先跟随跳转拿到最终地址，需要代理能访问外网；
-关闭 `resolveShortLinks` 后短链会按普通字符串处理（通常判定失败，不会误判成另一个源）。
+短链（`163cn.tv` / `b23.tv` / `bili2233.cn`）在判定前会先跟随 HTTP 重定向获取目标地址，要求代理节点可访问外网；关闭 `resolveShortLinks` 后，短链将按普通字符串处理（通常无法识别，不会误路由至其他源）。
 
 ## 安装
 
-1. 把 `AllMusicAggregateApi.jar` 放进 `plugins/AllMusic/api/`；
-2. 把子源 jar（`netapi-*.jar`、[AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi) 的 `bilibili-source-*.jar`）放进 `plugins/AllMusic/api/libs/`；
-3. 把 `plugins/AllMusic/config.json` 的 `defaultApi` 改成 `allmusic`；
+1. 将 `AllMusicAggregateApi.jar` 放入 `plugins/AllMusic/api/`；
+2. 将子源 JAR（`netapi-*.jar`、[AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi) 的 `bilibili-source-*.jar`）放入 `plugins/AllMusic/api/libs/`；
+3. 将 `plugins/AllMusic/config.json` 中的 `defaultApi` 修改为 `allmusic`；
 4. 重启代理。
 
-`api/libs/` 是子目录：AllMusic 只扫描 `api/` 下一层的 jar，子源放在子目录里就不会被它再单独注册一次。
+`api/libs/` 为二级子目录：AllMusic 仅扫描 `api/` 根目录下的 JAR，将子源放入子目录可避免被宿主重复注册。
 
-首次启动会生成 `plugins/AllMusic/aggregate.json`：
+首次启动将生成 `plugins/AllMusic/aggregate.json`：
 
 ```json
 {
@@ -60,82 +54,71 @@ AllMusic 的前提下把多个子源聚合成一个音乐源，并额外保留�
 
 | 键 | 说明 |
 |---|---|
-| `subDirectory` | 子源 jar 目录，相对 `plugins/AllMusic` |
-| `defaultSource` | 输入形态判不出源时交给哪个子源（纯数字默认走这里） |
-| `sources` | 参与自动判定与合并搜索的子源，顺序即回退顺序与搜索结果的排列顺序 |
-| `searchPerSource` | 合并搜索时每个源取回的条数 |
-| `resolveShortLinks` | 是否在判定前展开 `163cn.tv` / `b23.tv` 短链（需要外网） |
+| `subDirectory` | 子源 JAR 目录，相对 `plugins/AllMusic` |
+| `defaultSource` | 输入形态无法判定来源时交由的默认子源（纯数字默认路由至此） |
+| `sources` | 参与自动分流与合并搜索的子源列表，顺序决定回退顺序与搜索结果排列顺序 |
+| `searchPerSource` | 合并搜索时每个子源返回的结果条数上限 |
+| `resolveShortLinks` | 是否在判定前展开 `163cn.tv` / `b23.tv` 短链（需要外网访问能力） |
 
-不带 API 名的 `/music search` 走 `config.json` 的 `defaultApi`，也就是本聚合源，因此会**同时查两个源**并合并；
-想只查某一个源用 `/music searchapi netapi <关键词>` 或 `/music searchapi bilibili <关键词>`。
+未指定 API 名称的 `/music search` 会交由 `config.json` 中的 `defaultApi`（即本聚合源）处理，因此会**同时检索全部子源**并合并结果；如需仅检索单一子源，请执行 `/music searchapi netapi <关键词>` 或 `/music searchapi bilibili <关键词>`。
 
 ## 命令
 
-命令全部沿用 AllMusic 自带的，没有新增：
+全部沿用 AllMusic 原生命令，未新增自定义指令：
 
 | 命令 | 效果 |
 |---|---|
-| `/music <ID 或链接>` | 按形态自动分流 |
-| `/music bilibili <ID>` | 显式走 B 站 |
-| `/music netapi <ID>` | 显式走网易云 |
-| `/music search <关键词>` | 合并搜索（来源见每行的方括号前缀） |
+| `/music <ID 或链接>` | 按输入形态自动分流 |
+| `/music bilibili <ID>` | 显式指定 B 站音乐源 |
+| `/music netapi <ID>` | 显式指定网易云音乐源 |
+| `/music search <关键词>` | 合并搜索（来源见每行方括号前缀） |
 | `/music searchapi allmusic <关键词>` | 同上，显式指定聚合源 |
 | `/music select <序号>` | 选中搜索结果 |
-| `/music list` | 当前队列 |
+| `/music list` | 查看当前队列 |
 
 ## 构建
 
 ```powershell
-./build.ps1                       # 产物 AllMusicAggregateApi.jar，并复制到 BC 的 api 目录
-./build.ps1 -NoDeploy             # 只出包
+./build.ps1                       # 生成 AllMusicAggregateApi.jar 并复制到 BC 的 api 目录
+./build.ps1 -NoDeploy             # 仅生成构建产物，不执行复制
 ```
 
-依赖：JDK 8（默认取 `D:/Library/DevelopmentKit/Java/Zulu/zulu8`）、目标机器上的 AllMusic 插件 jar
-（默认 `BC/plugins/[bungeecord]AllMusic_Server-4.2.9.jar`，仅编译期引用，不打包）。参数 `-JavaHome`
-与 `-AllMusicJar` 可覆盖。
+构建依赖：JDK 8（默认使用 `D:/Library/DevelopmentKit/Java/Zulu/zulu8`）与 AllMusic 服务端插件 JAR（默认读取 `BC/plugins/[bungeecord]AllMusic_Server-4.2.9.jar`，仅用于编译期引用，不打入产物），均可通过 `-JavaHome` 与 `-AllMusicJar` 参数覆盖。
 
-jar 根会写入单字节内容为 `2` 的 `version` 条目：AllMusic 的 API 装载器读不到该条目或首字节不是
-`'2'` 时会打印「旧版API，跳过加载」，这是最容易出错的一步。
+构建产物根目录会写入单字节内容为 `'2'` 的 `version` 条目：当 AllMusic 的 API 加载器读取不到该条目或首字节不为 `'2'` 时，会输出「旧版API，跳过加载」并忽略该插件。
 
 ## 实现
 
 | 类 | 职责 |
 |---|---|
-| `AggregateApi` | ID 为 `allmusic` 的聚合源，12 个接口方法按判定结果转发 |
-| `ShellNetapiApi` / `ShellBilibiliApi` | 与子源同名的占位实现，让插件装载时就把 `netapi` / `bilibili` 两个 ID 注册进映射表 |
-| `SourceRegistry` | 扫描子目录、用 URLClassLoader 装载子源并按 `getId()` 建索引 |
-| `Router` | 输入形态判定与 ID 提取 |
-| `ShortLinks` | `163cn.tv` / `b23.tv` 短链展开（带缓存） |
-| `AggregateConfig` | `aggregate.json` 读写 |
+| `AggregateApi` | 注册 ID 为 `allmusic` 的聚合源，按判定结果将 `IMusicApi` 方法转发至对应子源 |
+| `ShellNetapiApi` / `ShellBilibiliApi` | 与子源同名的占位实现，使插件初始化阶段即在映射表中注册 `netapi` 与 `bilibili` |
+| `SourceRegistry` | 扫描子目录、使用 `URLClassLoader` 加载子源并按 `getId()` 建立索引 |
+| `Router` | 输入形态判定与歌曲 ID 提取 |
+| `ShortLinks` | `163cn.tv` / `b23.tv` 短链重定向解析（带缓存） |
+| `AggregateConfig` | `aggregate.json` 配置文件读写 |
 
-三点实现细节：
+关键实现机制：
 
-- **子源用独立类加载器装载**，父加载器取 `IMusicApi.class` 的加载器，因此子源与插件共享
-  `IMusicApi`、`SongInfoObj`、gson 等类型，不需要反射拼装对象。
-- **注册只替换已存在的键**：插件正在遍历 `AllMusic.MUSIC_APIS` 逐个 `reload`，此时新增键会抛
-  `ConcurrentModificationException`。占位类保证了 `netapi` / `bilibili` 两个键必然已存在，
-  配置里额外的子源排到下一 tick 注册。
-- **子源自己构造 `SongInfoObj`**，其 `api` 字段就是 `netapi` / `bilibili`；占位类同时把这两个
-  ID 指向真实子源，所以播放期按 `SongInfoObj.getApi()` 取播放链接时仍然命中正确实现，
-  不需要改写对象。
+- **子源采用独立类加载器加载**：以 `IMusicApi.class` 的类加载器作为父加载器，使子源与宿主共享 `IMusicApi`、`SongInfoObj` 与 Gson 等类型，无需通过反射构造对象。
+- **注册仅替换既有键值**：由于宿主在遍历 `AllMusic.MUSIC_APIS` 执行 `reload` 期间新增键值会触发 `ConcurrentModificationException`，占位类可确保 `netapi` 与 `bilibili` 键值在初始化时已存在；配置中额外声明的子源将延迟至下一 tick 注册。
+- **保留子源自身构造的 `SongInfoObj`**：其 `api` 字段仍指向 `netapi` 或 `bilibili`，占位类同时将该 ID 转发至真实子源实例，播放阶段按 `SongInfoObj.getApi()` 获取播放地址时可直接命中对应实现，无需改写对象。
 
 ## 说明
 
-- 本仓库只包含胶水代码，**不内联、不重打包任何第三方音乐 API**；子源 jar 由使用者自行准备。
-- 子源 jar 必须能在代理所用的 Java 版本上加载。Java 8 代理上跑 Java 21 字节码的子源会抛
-  `UnsupportedClassVersionError`，这与本插件无关，需要用对应版本重新编译子源。
+- 本仓库仅包含接口适配与路由逻辑，**不内联、不重打包任何第三方音乐 API**，子源 JAR 需由部署者自行准备。
+- 子源 JAR 须兼容代理端所使用的 Java 运行时版本。在 Java 8 代理环境下加载基于 Java 21 编译的子源会抛出 `UnsupportedClassVersionError`，需使用目标 Java 版本重新编译对应子源。
 - 搭配 [AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi) 使用时，B 站音频采用客户端直连播放（不经过代理转发或重封装），客户端需支持 fMP4 解码（如 [Huaxidesu/AllMusic](https://github.com/Huaxidesu/AllMusic)）。
-- AllMusic 版本差异：已装的 4.1.8 中 `/music <序号>` 不生效（结果行上的「点我选择」链接会点成歌曲 ID），
-  需要用 `/music select <序号>`。这与本插件无关，是上游该版本的行为。
+- AllMusic 版本行为说明：在 AllMusic 4.1.8 中，直接执行 `/music <序号>` 不会生效（点击结果行中的选择链接会触发歌曲 ID 而非序号），需改用 `/music select <序号>`，该行为由上游宿主版本决定。
 
 ## 来源与致谢
 
 本插件依赖或对接以下开源项目：
 
-- [Coloryr/AllMusic](https://github.com/Coloryr/AllMusic)（GPL-3.0）—— 宿主插件，本插件实现它提供的 `IMusicApi` 接口。
+- [Coloryr/AllMusic](https://github.com/Coloryr/AllMusic)（GPL-3.0）—— 宿主插件，本插件实现其提供的 `IMusicApi` 接口。
 - [Coloryr/netapi](https://github.com/Coloryr/netapi)（AGPL-3.0）—— 网易云音乐源。
 - [Huaxidesu/AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi)（GPL-3.0-only）—— 哔哩哔哩音乐源。
 
-后两个以独立 jar 的形式放在 `api/libs/` 目录，由本插件加载调用；本仓库不包含这三个项目的源码与 jar 文件。
+后两者以独立 JAR 形式置于 `api/libs/` 目录，由本插件动态加载调用；本仓库不包含上述项目的源码与构建产物。
 
-再分发或对外提供本插件时，请同时遵守上述项目的许可证。
+再分发或对外提供本插件时，请同时遵守上述项目的开源许可证要求。
