@@ -8,6 +8,7 @@ import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -115,5 +116,25 @@ public final class SourceRegistry {
 
     public static List<String> ids() {
         return new ArrayList<>(SOURCES.keySet());
+    }
+
+    /**
+     * 安全转发子音乐源的播放请求头查询；若子源缺失或宿主机不支持该接口，回落为空映射。
+     *
+     * @param api 目标子音乐源
+     * @param id  规范化后的曲目编号
+     * @param url 解析得到的播放地址
+     * @return 子音乐源声明的 HTTP 请求头映射
+     */
+    static Map<String, String> forwardPlayHeaders(IMusicApi api, String id, String url) {
+        if (api == null || id == null || url == null) {
+            return Collections.emptyMap();
+        }
+        try {
+            Map<String, String> headers = api.getPlayHeaders(id, url);
+            return headers == null ? Collections.emptyMap() : headers;
+        } catch (Throwable ignored) {
+            return Collections.emptyMap();
+        }
     }
 }

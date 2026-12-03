@@ -9,8 +9,10 @@ import com.coloryr.allmusic.server.core.objs.music.SongInfoObj;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -213,6 +215,17 @@ public class AggregateApi implements IMusicApi {
             e.printStackTrace();
             return null;
         }
+    }
+
+    @Override
+    public Map<String, String> getPlayHeaders(String id, String url) {
+        String source = Router.route(id);
+        IMusicApi api = SourceRegistry.get(source);
+        if (api == null) {
+            return Collections.emptyMap();
+        }
+        String musicId = Router.extract(source, id);
+        return SourceRegistry.forwardPlayHeaders(api, musicId, url);
     }
 
     @Override

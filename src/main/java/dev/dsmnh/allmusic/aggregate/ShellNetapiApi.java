@@ -7,6 +7,7 @@ import com.coloryr.allmusic.server.core.objs.music.SongInfoObj;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 网易云音乐源的显式入口。
@@ -59,6 +60,11 @@ public class ShellNetapiApi implements IMusicApi {
     public String getPlayUrl(String id) {
         IMusicApi api = target();
         return api == null ? null : api.getPlayUrl(id);
+    }
+
+    @Override
+    public Map<String, String> getPlayHeaders(String id, String url) {
+        return SourceRegistry.forwardPlayHeaders(target(), id, url);
     }
 
     @Override
