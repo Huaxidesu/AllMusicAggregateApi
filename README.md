@@ -40,7 +40,7 @@ AllMusic 的前提下把多个子源聚合成一个音乐源，并额外保留�
 ## 安装
 
 1. 把 `AllMusicAggregateApi.jar` 放进 `plugins/AllMusic/api/`；
-2. 把已有的子源 jar（`netapi-*.jar`、B 站 netapi 的实现 jar）放进 `plugins/AllMusic/api/libs/`；
+2. 把子源 jar（`netapi-*.jar`、[AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi) 的 `bilibili-source-*.jar`）放进 `plugins/AllMusic/api/libs/`；
 3. 把 `plugins/AllMusic/config.json` 的 `defaultApi` 改成 `allmusic`；
 4. 重启代理。
 
@@ -124,18 +124,17 @@ jar 根会写入单字节内容为 `2` 的 `version` 条目：AllMusic 的 API �
 - 本仓库只包含胶水代码，**不内联、不重打包任何第三方音乐 API**；子源 jar 由使用者自行准备。
 - 子源 jar 必须能在代理所用的 Java 版本上加载。Java 8 代理上跑 Java 21 字节码的子源会抛
   `UnsupportedClassVersionError`，这与本插件无关，需要用对应版本重新编译子源。
-- B 站子源依赖本地 HTTP 重封装服务（默认 `0.0.0.0:28990`，配置在 `plugins/AllMusic/netapi.json`），
-  客户端无法直接播放 B 站的 fMP4 分片，需要先重封装成 M4A。该服务由 B 站子源自身提供。
+- 搭配 [AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi) 使用时，B 站音频采用客户端直连播放（不经过代理转发或重封装），客户端需支持 fMP4 解码（如 [Huaxidesu/AllMusic](https://github.com/Huaxidesu/AllMusic)）。
 - AllMusic 版本差异：已装的 4.1.8 中 `/music <序号>` 不生效（结果行上的「点我选择」链接会点成歌曲 ID），
   需要用 `/music select <序号>`。这与本插件无关，是上游该版本的行为。
 
 ## 来源与致谢
 
-本插件依赖以下开源项目：
+本插件依赖或对接以下开源项目：
 
 - [Coloryr/AllMusic](https://github.com/Coloryr/AllMusic)（GPL-3.0）—— 宿主插件，本插件实现它提供的 `IMusicApi` 接口。
 - [Coloryr/netapi](https://github.com/Coloryr/netapi)（AGPL-3.0）—— 网易云音乐源。
-- [Baiyang520/Allmusic_Netapi](https://github.com/Baiyang520/Allmusic_Netapi)（上游未声明许可证）—— 哔哩哔哩音乐源。
+- [Huaxidesu/AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi)（GPL-3.0-only）—— 哔哩哔哩音乐源。
 
 后两个以独立 jar 的形式放在 `api/libs/` 目录，由本插件加载调用；本仓库不包含这三个项目的源码与 jar 文件。
 
