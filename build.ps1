@@ -6,7 +6,7 @@
 #>
 param(
     [string]$JavaHome = "D:/Library/DevelopmentKit/Java/Zulu/zulu8",
-    [string]$AllMusicJar = "D:/Game/Minecraft/Server/BC/plugins/[bungeecord]AllMusic_Server-4.2.9.jar",
+    [string]$AllMusicJar = "D:/Game/Minecraft/Server/BC/plugins/[bungeecord]AllMusic_Server-4.3.2.jar",
     [string]$DeployTo = "D:/Game/Minecraft/Server/BC/plugins/AllMusic/api",
     [switch]$NoDeploy
 )
