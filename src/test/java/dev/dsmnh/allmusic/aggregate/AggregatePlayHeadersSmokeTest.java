@@ -36,8 +36,9 @@ public final class AggregatePlayHeadersSmokeTest {
         testAggregateRoutesNetapiEmptyHeaders(sources);
         testShellForwardsAndMissingTarget(sources);
         testHandlesLegacyErrorAndRuntimeException(sources);
+        testBilibiliMultiPageExtraction();
 
-        System.out.println("ALL 4 AGGREGATE PLAY HEADER SMOKE TESTS PASSED");
+        System.out.println("ALL 5 AGGREGATE PLAY HEADER SMOKE TESTS PASSED");
     }
 
     private static void testAggregateRoutesBilibiliHeaders(Map<String, IMusicApi> sources) {
@@ -126,6 +127,18 @@ public final class AggregatePlayHeadersSmokeTest {
                 "NoSuchMethodError swallowed");
         assertTrue(aggregate.getPlayHeaders("33894312", "https://m8.music.126.net/1.mp3").isEmpty(),
                 "RuntimeException swallowed");
+    }
+
+    private static void testBilibiliMultiPageExtraction() {
+        assertEquals("BV1EkYu63E79",
+                Router.extract("bilibili", "https://www.bilibili.com/video/BV1EkYu63E79/"),
+                "plain video link");
+        assertEquals("BV1EkYu63E79",
+                Router.extract("bilibili", "https://www.bilibili.com/video/BV1EkYu63E79/?p=1"),
+                "first page omitted");
+        assertEquals("BV1EkYu63E79?p=3",
+                Router.extract("bilibili", "https://www.bilibili.com/video/BV1EkYu63E79/?p=3&vd_source=abc"),
+                "non-first page preserved");
     }
 
     @SuppressWarnings("unchecked")

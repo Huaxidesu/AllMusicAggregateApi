@@ -22,6 +22,7 @@ final class Router {
     private static final Pattern AV = Pattern.compile("av[0-9]+", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern NUMBER = Pattern.compile("[0-9]+");
+    private static final Pattern PAGE = Pattern.compile("[?&]p=([0-9]{1,9})(?:[&#]|$)");
 
     /**
      * 网易云域名，含手机端分享使用的短链域名。
@@ -182,19 +183,40 @@ final class Router {
      */
     private static String bilibiliId(String arg) {
         String input = ShortLinks.expand(arg).trim();
+        String page = pageSuffix(input);
         Matcher bv = BV.matcher(input);
         if (bv.find()) {
             String id = bv.group();
-            return id.startsWith("bv") ? "BV" + id.substring(2) : id;
+            String normalized = id.startsWith("bv") ? "BV" + id.substring(2) : id;
+            return normalized + page;
         }
         Matcher av = AV.matcher(input);
         if (av.find()) {
-            return av.group().toLowerCase(Locale.ROOT);
+            return av.group().toLowerCase(Locale.ROOT) + page;
         }
         if (NUMBER.matcher(input).matches()) {
-            return "av" + input;
+            return "av" + input + page;
         }
         return null;
+    }
+
+    /**
+     * 取链接中的分 P 参数，供子源还原点歌目标。
+     *
+     * @param input 展开后的输入
+     * @return 形如 {@code ?p=3} 的后缀；首页或无参数时为空串
+     */
+    private static String pageSuffix(String input) {
+        Matcher matcher = PAGE.matcher(input);
+        if (!matcher.find()) {
+            return "";
+        }
+        try {
+            int page = Integer.parseInt(matcher.group(1));
+            return page > 1 ? "?p=" + page : "";
+        } catch (NumberFormatException e) {
+            return "";
+        }
     }
 
     private static String resolve(AggregateConfig config, String preferred) {
