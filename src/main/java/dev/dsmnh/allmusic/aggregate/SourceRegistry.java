@@ -137,4 +137,23 @@ public final class SourceRegistry {
             return Collections.emptyMap();
         }
     }
+
+    /**
+     * 安全转发子音乐源的备用播放地址查询；若子源缺失或宿主机不支持该接口，回落为空列表。
+     *
+     * @param api 目标子音乐源
+     * @param id  规范化后的曲目编号
+     * @return 子音乐源返回的备用播放地址列表
+     */
+    static List<String> forwardPlayBackupUrls(IMusicApi api, String id) {
+        if (api == null || id == null) {
+            return Collections.emptyList();
+        }
+        try {
+            List<String> urls = api.getPlayBackupUrls(id);
+            return urls == null ? Collections.emptyList() : urls;
+        } catch (Throwable ignored) {
+            return Collections.emptyList();
+        }
+    }
 }

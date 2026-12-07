@@ -229,6 +229,17 @@ public class AggregateApi implements IMusicApi {
     }
 
     @Override
+    public List<String> getPlayBackupUrls(String id) {
+        String source = Router.route(id);
+        IMusicApi api = SourceRegistry.get(source);
+        if (api == null) {
+            return Collections.emptyList();
+        }
+        String musicId = Router.extract(source, id);
+        return SourceRegistry.forwardPlayBackupUrls(api, musicId);
+    }
+
+    @Override
     public LyricSave getLyric(String id) {
         String source = Router.route(id);
         IMusicApi api = SourceRegistry.get(source);

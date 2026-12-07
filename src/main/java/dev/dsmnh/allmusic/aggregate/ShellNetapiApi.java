@@ -68,6 +68,11 @@ public class ShellNetapiApi implements IMusicApi {
     }
 
     @Override
+    public List<String> getPlayBackupUrls(String id) {
+        return SourceRegistry.forwardPlayBackupUrls(target(), id);
+    }
+
+    @Override
     public LyricSave getLyric(String id) {
         IMusicApi api = target();
         if (api == null) {
