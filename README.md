@@ -89,7 +89,7 @@ AllMusic 主体每次点歌仅将输入交给单个音乐 API（`config.json` �
 ./build.ps1 -NoDeploy             # 仅生成构建产物，不执行复制
 ```
 
-构建依赖：JDK 8（默认使用 `D:/Library/DevelopmentKit/Java/Zulu/zulu8`）与 AllMusic 服务端插件 JAR（默认读取 `BC/plugins/[bungeecord]AllMusic_Server-4.3.3.jar`，仅用于编译期引用，不打入产物），均可通过 `-JavaHome` 与 `-AllMusicJar` 参数覆盖。
+构建依赖：JDK 8 与 AllMusic 服务端插件 JAR（仅用于编译期引用，不打入产物）。JDK 路径、宿主 JAR 路径与部署目录分别通过 `-JavaHome`、`-AllMusicJar`、`-DeployTo` 参数指定；三个参数的默认值见 `build.ps1`，按本机环境调整即可。
 
 构建产物根目录会写入单字节内容为 `'2'` 的 `version` 条目：当 AllMusic 的 API 加载器读取不到该条目或首字节不为 `'2'` 时，会输出「旧版API，跳过加载」并忽略该插件。
 
