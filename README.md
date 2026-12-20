@@ -6,6 +6,8 @@ AllMusic 的聚合音乐源插件：在单个音乐 API 中同时接入网易云
 
 AllMusic 主体每次点歌仅将输入交给单个音乐 API（`config.json` 中的 `defaultApi`，或命令中显式指定的 API 名称）。由于官方 `netapi` 仅识别纯数字 ID，而部分 B 站子源会将纯数字归一化为 av 号，二者无法直接共存。本插件在不修改 AllMusic 主体的前提下，将多个子源聚合为一个统一入口，并同时保留各子源原有的独立 ID。
 
+> **宿主版本要求**：需 AllMusic 4.3.3 及以上（[Coloryr/AllMusic](https://github.com/Coloryr/AllMusic)，PR #138 合并后的 main 分支）。4.3.2 及更早版本缺少 `IMusicApi.getPlayHeaders` 与 `getPlayBackupUrls`，无法转发播放请求头与备用地址。
+
 ## 功能
 
 | 能力 | 说明 |
@@ -14,6 +16,8 @@ AllMusic 主体每次点歌仅将输入交给单个音乐 API（`config.json` �
 | 显式指定 | 仍可使用 `/music bilibili BV1xx` 与 `/music netapi 186016`（各子源仍以自身 ID 注册） |
 | 合并搜索 | `/music search 晴天` 同时检索全部已启用子源，结果行按来源标注 `[网易云] ` 或 `[B站] ` 前缀 |
 | 播放与歌词 | 播放地址解析、歌词获取、歌单处理与忙状态查询均按歌曲 ID 所属子源转发 |
+| 播放请求头转发 | 将子源声明的播放请求头（如 B 站 CDN 的来源校验头）经宿主下发客户端 |
+| 备用地址回落 | 转发子源声明的备用播放地址，由宿主在起播失败时依次尝试 |
 | 无侵入集成 | 全部逻辑封装于本 API JAR 内，无需修改 AllMusic 主体及其他插件 |
 
 ## 识别规则
@@ -85,7 +89,7 @@ AllMusic 主体每次点歌仅将输入交给单个音乐 API（`config.json` �
 ./build.ps1 -NoDeploy             # 仅生成构建产物，不执行复制
 ```
 
-构建依赖：JDK 8（默认使用 `D:/Library/DevelopmentKit/Java/Zulu/zulu8`）与 AllMusic 服务端插件 JAR（默认读取 `BC/plugins/[bungeecord]AllMusic_Server-4.2.9.jar`，仅用于编译期引用，不打入产物），均可通过 `-JavaHome` 与 `-AllMusicJar` 参数覆盖。
+构建依赖：JDK 8（默认使用 `D:/Library/DevelopmentKit/Java/Zulu/zulu8`）与 AllMusic 服务端插件 JAR（默认读取 `BC/plugins/[bungeecord]AllMusic_Server-4.3.3.jar`，仅用于编译期引用，不打入产物），均可通过 `-JavaHome` 与 `-AllMusicJar` 参数覆盖。
 
 构建产物根目录会写入单字节内容为 `'2'` 的 `version` 条目：当 AllMusic 的 API 加载器读取不到该条目或首字节不为 `'2'` 时，会输出「旧版API，跳过加载」并忽略该插件。
 
@@ -110,8 +114,8 @@ AllMusic 主体每次点歌仅将输入交给单个音乐 API（`config.json` �
 
 - 本仓库仅包含接口适配与路由逻辑，**不内联、不重打包任何第三方音乐 API**，子源 JAR 需由部署者自行准备。
 - 子源 JAR 须兼容代理端所使用的 Java 运行时版本。在 Java 8 代理环境下加载基于 Java 21 编译的子源会抛出 `UnsupportedClassVersionError`，需使用目标 Java 版本重新编译对应子源。
-- 搭配 [AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi) 使用时，B 站音频采用客户端直连播放（不经过代理转发或重封装），客户端需支持 fMP4 解码（如 [Huaxidesu/AllMusic](https://github.com/Huaxidesu/AllMusic)）。
-- AllMusic 版本行为说明：在 AllMusic 4.1.8 中，直接执行 `/music <序号>` 不会生效（点击结果行中的选择链接会触发歌曲 ID 而非序号），需改用 `/music select <序号>`，该行为由上游宿主版本决定。
+- 搭配 [AllMusicBilibiliApi](https://github.com/Huaxidesu/AllMusicBilibiliApi) 使用时，B 站音频采用客户端直连播放（不经过代理转发或重封装），服务端与客户端均需使用 AllMusic 4.3.3 及以上版本（含 PR #138 的播放请求头下发与客户端分片 MP4 解码）。
+- `/music <序号>`、`/music select <序号>` 等命令行为由上游宿主版本决定，请以所用的 AllMusic 版本为准。
 
 ## 来源与致谢
 
